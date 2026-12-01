@@ -254,3 +254,114 @@ const hdr = StyleSheet.create({
 });
 
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+
+/* ---------- Shared building blocks for the flow screens ---------- */
+
+/** Plain top bar with back button over the wave backdrop. */
+export function TopBar({ onBack, right }: { onBack: () => void; right?: ReactNode }) {
+  return (
+    <View style={hdr.bar}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={onBack} style={hdr.icon}>
+        <BackIcon />
+      </Pressable>
+      {right}
+    </View>
+  );
+}
+
+/** Round icon badge (purple) used by verification / success screens. */
+export function Badge({ children, size = 56, tone = 'primary' }: { children: ReactNode; size?: number; tone?: 'primary' | 'gold' }) {
+  const c = tone === 'gold' ? ['#ffe789', colors.gold, '#c99d1e'] as const : ['#9ea2ff', colors.primary, '#4b50d8'] as const;
+  return (
+    <LinearGradient colors={c} start={{ x: 0.2, y: 0 }} end={{ x: 0.9, y: 1 }}
+      style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center',
+        borderWidth: 4, borderColor: tone === 'gold' ? 'rgba(244,207,77,0.25)' : 'rgba(109,114,246,0.3)' }}>
+      {children}
+    </LinearGradient>
+  );
+}
+
+export const MailIcon = () => (
+  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.8} strokeLinejoin="round">
+    <Rect x={3} y={5} width={18} height={14} rx={2} />
+    <Path d="M3 7l9 6 9-6" />
+  </Svg>
+);
+export const LockIcon = ({ color = '#3b2f05' }: IconProps) => (
+  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8}>
+    <Rect x={5} y={10} width={14} height={10} rx={2} />
+    <Path d="M8 10V7a4 4 0 018 0v3" />
+  </Svg>
+);
+export const SearchIcon = () => (
+  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.muted} strokeWidth={2}>
+    <Circle cx={11} cy={11} r={7} /><Path d="M20 20l-4-4" strokeLinecap="round" />
+  </Svg>
+);
+export const ChevronDown = ({ color = colors.muted }: IconProps) => (
+  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round"><Path d="M6 9l6 6 6-6" /></Svg>
+);
+export const PinIcon = ({ color = colors.primary, size = 18 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}><Path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z" /></Svg>
+);
+
+/** Heading + subtitle used at the top of most flow screens. */
+export function Heading({ title, sub, center }: { title: string; sub?: string; center?: boolean }) {
+  return (
+    <View style={{ alignItems: center ? 'center' : 'flex-start' }}>
+      <Text style={[flow.title, center && { textAlign: 'center' }]}>{title}</Text>
+      {!!sub && <Text style={[flow.sub, center && { textAlign: 'center' }]}>{sub}</Text>}
+    </View>
+  );
+}
+
+/** Numeric keypad used on OTP / PIN screens instead of the system keyboard. */
+export function Keypad({ onKey }: { onKey: (k: string) => void }) {
+  const keys = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['', ''], ['0', '+'], ['⌫', '']];
+  return (
+    <View style={flow.keypad}>
+      {keys.map(([k, sub], i) =>
+        k ? (
+          <Pressable key={i} accessibilityRole="button" accessibilityLabel={k === '⌫' ? 'Delete' : k} onPress={() => onKey(k)}
+            style={({ pressed }) => [flow.key, k !== '⌫' && flow.keyBg, pressed && { opacity: 0.6 }]}>
+            <Text style={flow.keyText}>{k}</Text>
+            {!!sub && <Text style={flow.keySub}>{sub}</Text>}
+          </Pressable>
+        ) : <View key={i} style={flow.key} />,
+      )}
+    </View>
+  );
+}
+
+/** Selectable row with a radio/check on the right (delivery method, country list, dropdown). */
+export function OptionRow({ title, sub, left, selected, onPress }: { title: string; sub?: string; left?: ReactNode; selected?: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress}
+      style={[flow.option, selected && flow.optionOn]}>
+      {left}
+      <View style={{ flex: 1 }}>
+        <Text style={flow.optTitle}>{title}</Text>
+        {!!sub && <Text style={flow.optSub}>{sub}</Text>}
+      </View>
+      <View style={[flow.radio, selected && flow.radioOn]}>{selected && <TickIcon />}</View>
+    </Pressable>
+  );
+}
+
+export const flow = StyleSheet.create({
+  title: { color: colors.text, fontSize: 23, fontWeight: '700' },
+  sub: { color: colors.muted, fontSize: 13, marginTop: 6, lineHeight: 19 },
+  body: { flex: 1, paddingHorizontal: 24, paddingTop: 12 },
+  footer: { paddingHorizontal: 24, paddingBottom: 8, gap: 10 },
+  keypad: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: '#0d0e14', paddingHorizontal: 6, paddingTop: 8, paddingBottom: 4, gap: 6, justifyContent: 'center' },
+  key: { width: '31.5%', height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  keyBg: { backgroundColor: colors.surface },
+  keyText: { color: colors.text, fontSize: 20, fontWeight: '500' },
+  keySub: { color: colors.muted, fontSize: 8, letterSpacing: 1.5 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  optionOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  optTitle: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  optSub: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+});

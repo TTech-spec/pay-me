@@ -4,6 +4,7 @@ import { AuthHeader, Button, SocialButtons, TextField, TickIcon, isEmail } from 
 import { colors } from '../theme';
 
 type Nav = { onBack: () => void; onSwitch: () => void; onDone: (msg: string) => void };
+export type SignUpResult = { email: string };
 
 function Sheet({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
   return (
@@ -18,7 +19,8 @@ function Sheet({ title, sub, children }: { title: string; sub: string; children:
 }
 
 /* ---------- Login ---------- */
-export function Login({ onBack, onSwitch, onDone, preset }: Nav & {
+export function Login({ onBack, onSwitch, onDone, onForgot, preset }: Nav & {
+  onForgot?: () => void;
   preset?: { email: string; password: string; submitted?: boolean };
 }) {
   const [email, setEmail] = useState(preset?.email ?? '');
@@ -45,7 +47,7 @@ export function Login({ onBack, onSwitch, onDone, preset }: Nav & {
             placeholder="Enter your password" autoComplete="current-password" textContentType="password"
             error={pwErr} onSubmitEditing={submit} />
           <Button title="Login" disabled={!email || !password} onPress={submit} />
-          <Pressable accessibilityRole="button" onPress={() => onDone('Reset link sent to your email.')}>
+          <Pressable accessibilityRole="button" onPress={() => (onForgot ? onForgot() : onDone('Reset link sent to your email.'))}>
             <Text style={s.link}>Forgot password?</Text>
           </Pressable>
         </View>
@@ -63,7 +65,8 @@ const RULES = [
   { label: 'Symbol', test: (v: string) => /[^A-Za-z0-9]/.test(v) },
 ];
 
-export function SignUp({ onBack, onSwitch, onDone, preset }: Nav & {
+export function SignUp({ onBack, onSwitch, onDone, onCreated, preset }: Nav & {
+  onCreated?: (r: SignUpResult) => void;
   preset?: { email?: string; phone?: string; password?: string; agreed?: boolean; submitted?: boolean };
 }) {
   const [email, setEmail] = useState(preset?.email ?? '');
@@ -80,7 +83,10 @@ export function SignUp({ onBack, onSwitch, onDone, preset }: Nav & {
 
   const submit = () => {
     setSubmitted(true);
-    if (isEmail(email) && digits.length === 10 && allRules && agreed) onDone('Account created! Check your email to verify.');
+    if (isEmail(email) && digits.length === 10 && allRules && agreed) {
+      if (onCreated) onCreated({ email });
+      else onDone('Account created! Check your email to verify.');
+    }
   };
 
   return (
